@@ -49,6 +49,27 @@ function csvCell(value) {
   return `"${str.replace(/"/g, '""')}"`;
 }
 
+// Ensure database is initialized once (supports both persistent servers and Vercel serverless)
+let dbInitPromise = null;
+function ensureDb() {
+  if (!dbInitPromise) {
+    dbInitPromise = initDb().catch((err) => {
+      dbInitPromise = null;
+      throw err;
+    });
+  }
+  return dbInitPromise;
+}
+
+app.use('/api', async (req, res, next) => {
+  try {
+    await ensureDb();
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
+
 // Public routes
 app.get('/api/health', (req, res) => {
   res.json({ ok: true, storage: getStorageMode() });
@@ -208,7 +229,7 @@ app.use((err, req, res, next) => {
 
 async function start() {
   try {
-    const mode = await initDb();
+    const mode = await ensureDb();
     if (mode === 'postgres') {
       console.log('Connected to PostgreSQL storage.');
     } else {
@@ -230,4 +251,8 @@ async function start() {
   }
 }
 
-start();
+if (require.main === module) {
+  start();
+}
+
+module.exports = app;

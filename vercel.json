@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "server/{admin.html,admin.js,schema.sql}"
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index.js" },
+    { "source": "/admin", "destination": "/api/index.js" },
+    { "source": "/admin.js", "destination": "/api/index.js" },
+    { "source": "/server/(.*)", "destination": "/api/index.js" }
+  ]
+}
