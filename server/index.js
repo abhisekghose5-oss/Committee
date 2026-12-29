@@ -212,7 +212,7 @@ app.get('/admin.js', (req, res) => {
 });
 
 // Block private folders and dotfiles BEFORE serving static files.
-app.use(['/server', '/node_modules', '/.git', '/.gitignore'], (req, res) => res.sendStatus(404));
+app.use(['/server', '/node_modules', '/projects', '/.git', '/.gitignore'], (req, res) => res.sendStatus(404));
 
 // Serve the website from the repo root
 app.use(express.static(path.join(__dirname, '..')));
