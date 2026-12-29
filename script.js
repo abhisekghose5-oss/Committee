@@ -7,39 +7,71 @@ const COMMITTEE_PHONE = "918328986832";
 const UPI_ID = "8249481673@ybl";
 let currentAmount = "501"; // Default matches the active button in HTML
 
+// Add one entry per year. Times are in IST (+05:30).
+// Dates verified against Drik Panchang.
+const pujaDates = [
+  "2026-09-14T11:00:00+05:30",
+  "2027-09-04T11:00:00+05:30",
+];
+
+function getNextPujaDate() {
+  const now = Date.now();
+  return pujaDates
+    .map((d) => new Date(d))
+    .find((d) => d.getTime() > now) || null;
+}
+
+async function postJson(url, data) {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || 'Something went wrong. Please try again.');
+  return body;
+}
+
 // Toast Notification
 function showToast(message, type = "success") {
   const existing = document.querySelector(".toast-notification");
   if (existing) existing.remove();
 
+  const isMobile = window.innerWidth <= 600;
   const toast = document.createElement("div");
   toast.className = "toast-notification";
+  toast.setAttribute("role", "status");
+  toast.setAttribute("aria-live", "polite");
   toast.style.cssText = `
     position: fixed;
-    top: 20px;
-    right: 20px;
-    background: ${type === "error" ? "linear-gradient(135deg, #d32f2f, #f44336)" : "linear-gradient(135deg, var(--primary, #0055a4), var(--accent, #ffcc00))"};
-    color: white;
-    padding: 14px 22px;
+    top: 16px;
+    ${isMobile ? "left: 16px; right: 16px; text-align: center;" : "right: 20px; max-width: 380px;"}
+    background: ${type === "error" ? "linear-gradient(135deg, #c62828, #e53935)" : "linear-gradient(135deg, #003366, #0055a4)"};
+    color: #fff;
+    padding: 12px 18px;
     border-radius: 10px;
+    border-left: 4px solid ${type === "error" ? "#ffcdd2" : "#ffcc00"};
     box-shadow: 0 10px 30px rgba(0,0,0,0.3);
     z-index: 10001;
     font-weight: 600;
     font-size: 0.95rem;
-    transform: translateX(400px);
-    transition: transform 0.3s ease;
-    max-width: 90vw;
+    transform: translateY(-140%);
+    opacity: 0;
+    transition: transform 0.25s ease, opacity 0.25s ease;
+    word-break: break-word;
   `;
   toast.textContent = message;
   document.body.appendChild(toast);
 
   requestAnimationFrame(() => {
-    toast.style.transform = "translateX(0)";
+    toast.style.transform = "translateY(0)";
+    toast.style.opacity = "1";
   });
 
   setTimeout(() => {
-    toast.style.transform = "translateX(400px)";
-    setTimeout(() => toast.remove(), 350);
+    toast.style.transform = "translateY(-140%)";
+    toast.style.opacity = "0";
+    setTimeout(() => toast.remove(), 300);
   }, 3000);
 }
 
@@ -97,8 +129,8 @@ function confirmCustomAmount() {
   const input = document.getElementById("customAmountInput");
   if (!input) return;
 
-  const val = parseInt(input.value, 10);
-  if (val >= 10) {
+  const val = Number(input.value);
+  if (Number.isInteger(val) && val >= 10 && val <= 100000) {
     currentAmount = val.toString();
     const customSection = document.getElementById("customInputSection");
     if (customSection) customSection.style.display = "none";
@@ -109,7 +141,7 @@ function confirmCustomAmount() {
 
     showToast(`✅ Custom amount set: ₹${currentAmount}`);
   } else {
-    showToast("⚠️ Minimum ₹10 required!", "error");
+    showToast("⚠️ Enter a whole-rupee amount between ₹10 and ₹100000.", "error");
     input.focus();
   }
 }
@@ -161,12 +193,23 @@ function celebrateDonation() {
   }
 }
 
-// Close Confirmation Modal & Reset Form
+// Open / Close Confirmation Modal & Reset Form
+function openConfirmSection() {
+  const backdrop = document.getElementById("confirmBackdrop");
+  if (!backdrop) return;
+  backdrop.classList.add("is-open");
+  backdrop.setAttribute("aria-hidden", "false");
+  document.body.style.overflow = "hidden";
+  const nameInput = document.getElementById("donorName");
+  if (nameInput) nameInput.focus();
+}
+
 function closeConfirmSection() {
-  const confirmSection = document.getElementById("confirmSection");
-  const quickPay = document.querySelector(".upi-quick-pay");
-  if (confirmSection) confirmSection.style.display = "none";
-  if (quickPay) quickPay.style.display = "block";
+  const backdrop = document.getElementById("confirmBackdrop");
+  if (!backdrop) return;
+  backdrop.classList.remove("is-open");
+  backdrop.setAttribute("aria-hidden", "true");
+  document.body.style.overflow = "";
 }
 
 // ========================================
@@ -177,29 +220,55 @@ document.addEventListener("DOMContentLoaded", function () {
   const yrEl = document.getElementById("yr");
   if (yrEl) yrEl.textContent = new Date().getFullYear();
 
-  // 2. Countdown Timer (IST Timezone: 14 Sep 2026 11:00 AM)
-  const pujaDate = new Date("2026-09-14T11:00:00+05:30").getTime();
+  // 2. Countdown Timer (IST Timezone, automatically picks next upcoming date)
   const daysEl = document.getElementById("days");
   const hoursEl = document.getElementById("hours");
   const minutesEl = document.getElementById("minutes");
   const secondsEl = document.getElementById("seconds");
-  const countdownDisplay = document.querySelector(".countdown-display");
+  const countdownEl = document.getElementById("countdown");
+  const countdownHeadingEl = document.getElementById("countdownHeading");
+  const countdownDateEl = document.getElementById("countdownDate");
+  const istYearFmt = new Intl.DateTimeFormat("en-IN", { year: "numeric", timeZone: "Asia/Kolkata" });
+  const istDateFmt = new Intl.DateTimeFormat("en-IN", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Kolkata",
+  });
+  let countdownInterval = null;
+  let lastTargetMs = null;
 
   function updateCountdown() {
-    if (!daysEl || !hoursEl || !minutesEl || !secondsEl) return;
+    if (!countdownEl) return;
 
-    const now = new Date().getTime();
-    const distance = pujaDate - now;
+    const target = getNextPujaDate();
 
-    if (distance <= 0) {
-      if (countdownDisplay) countdownDisplay.classList.add("countdown-celebration");
-      daysEl.textContent = "🎉";
-      hoursEl.textContent = "PUJA";
-      minutesEl.textContent = "TIME";
-      secondsEl.textContent = "🙏";
+    if (!target) {
+      // All listed dates have passed: show a neutral message, not the live celebration state
+      countdownEl.classList.remove("countdown-celebration");
+      countdownEl.textContent = "Thank you for celebrating with us! See you next year.";
+      if (countdownHeadingEl) countdownHeadingEl.textContent = "⏰ Ganesh Chaturthi";
+      if (countdownDateEl) countdownDateEl.textContent = "";
+      if (countdownInterval) {
+        clearInterval(countdownInterval);
+        countdownInterval = null;
+      }
       return;
     }
 
+    if (target.getTime() !== lastTargetMs) {
+      lastTargetMs = target.getTime();
+      if (countdownHeadingEl) {
+        countdownHeadingEl.textContent = `⏰ Ganesh Chaturthi ${istYearFmt.format(target)}`;
+      }
+      if (countdownDateEl) {
+        countdownDateEl.textContent = istDateFmt.format(target);
+      }
+    }
+
+    if (!daysEl || !hoursEl || !minutesEl || !secondsEl) return;
+
+    const distance = target.getTime() - Date.now();
     const days = Math.floor(distance / (1000 * 60 * 60 * 24));
     const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
     const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
@@ -211,20 +280,33 @@ document.addEventListener("DOMContentLoaded", function () {
     secondsEl.textContent = seconds.toString().padStart(2, "0");
   }
 
-  if (daysEl) {
+  if (countdownEl) {
     updateCountdown();
-    setInterval(updateCountdown, 1000);
+    if (lastTargetMs !== null) {
+      countdownInterval = setInterval(updateCountdown, 1000);
+    }
   }
 
   // 3. Modal Keydown and Outside-click Listeners
+  const modal = document.getElementById("imgModal");
+  const confirmBackdrop = document.getElementById("confirmBackdrop");
+
   window.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeModal();
+    if (e.key === "Escape") {
+      if (modal && modal.style.display === "block") closeModal();
+      if (confirmBackdrop && confirmBackdrop.classList.contains("is-open")) closeConfirmSection();
+    }
   });
 
-  const modal = document.getElementById("imgModal");
   if (modal) {
     modal.addEventListener("click", (e) => {
       if (e.target === modal) closeModal();
+    });
+  }
+
+  if (confirmBackdrop) {
+    confirmBackdrop.addEventListener("click", (e) => {
+      if (e.target === confirmBackdrop) closeConfirmSection();
     });
   }
 
@@ -232,6 +314,18 @@ document.addEventListener("DOMContentLoaded", function () {
   if (modalCloseBtn) {
     modalCloseBtn.addEventListener("click", closeModal);
   }
+
+  // 3b. Keyboard Accessibility for Gallery Images
+  document.querySelectorAll(".gallery img").forEach((img) => {
+    img.setAttribute("tabindex", "0");
+    img.setAttribute("role", "button");
+    img.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openModal(img);
+      }
+    });
+  });
 
   // 4. Back to Top Button (single throttled scroll listener)
   const toTop = document.getElementById("toTop");
@@ -267,15 +361,17 @@ document.addEventListener("DOMContentLoaded", function () {
 
   // 6. Section Fade-in Animation on Scroll
   if ("IntersectionObserver" in window) {
-    const observer = new IntersectionObserver((entries) => {
+    const observer = new IntersectionObserver((entries, obs) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
-          entry.target.classList.add("fade-in", "visible");
+          entry.target.classList.add("visible");
+          obs.unobserve(entry.target);
         }
       });
     }, { threshold: 0.08, rootMargin: "0px 0px -40px 0px" });
 
-    document.querySelectorAll("section").forEach((section) => {
+    document.querySelectorAll("main section").forEach((section) => {
+      section.classList.add("fade-in");
       observer.observe(section);
     });
   }
@@ -283,19 +379,19 @@ document.addEventListener("DOMContentLoaded", function () {
   // 7. Donation Amount Buttons Handler (REGISTERED ONCE)
   document.querySelectorAll(".amt-btn").forEach((btn) => {
     btn.addEventListener("click", function () {
-      document.querySelectorAll(".amt-btn").forEach((b) => b.classList.remove("active"));
-      this.classList.add("active");
-
       const amount = this.dataset.amount;
       const customSection = document.getElementById("customInputSection");
 
       if (amount === "custom" || this.id === "customAmountBtn") {
+        // Don't move .active here; confirmCustomAmount() marks Custom active once validated
         if (customSection) {
           customSection.style.display = "flex";
           const input = document.getElementById("customAmountInput");
           if (input) input.focus();
         }
       } else {
+        document.querySelectorAll(".amt-btn").forEach((b) => b.classList.remove("active"));
+        this.classList.add("active");
         if (customSection) customSection.style.display = "none";
         currentAmount = amount;
         showToast(`✅ Amount set: ₹${currentAmount}`);
@@ -307,23 +403,25 @@ document.addEventListener("DOMContentLoaded", function () {
   document.querySelectorAll(".upi-btn").forEach((btn) => {
     btn.addEventListener("click", function () {
       const app = this.dataset.app;
-      openUpiPayment(app, currentAmount);
+      // Record donation intent without blocking the UPI deep link
+      postJson("/api/donations", {
+        status: "intent",
+        name: "",
+        amount: Number(currentAmount),
+        upiRef: `${app} (intent)`,
+      }).catch(() => {
+        // Keep payment flow working even if the backend is unavailable
+      });
 
-      // Show confirmation section with name input
-      setTimeout(() => {
-        const confirmSection = document.getElementById("confirmSection");
-        const quickPay = document.querySelector(".upi-quick-pay");
-        if (confirmSection) {
-          confirmSection.style.display = "block";
-          if (quickPay && window.innerWidth <= 768) {
-            quickPay.style.display = "none";
-          }
-          const nameInput = document.getElementById("donorName");
-          if (nameInput) nameInput.focus();
-        }
-      }, 1500);
+      openUpiPayment(app, currentAmount);
     });
   });
+
+  // 8b. Explicit Payment Confirmation Button (replaces 1500ms auto-popup)
+  const openConfirmBtn = document.getElementById("openConfirmBtn");
+  if (openConfirmBtn) {
+    openConfirmBtn.addEventListener("click", openConfirmSection);
+  }
 
   // 9. Close Confirmation Section Button Handler
   const closeConfirmBtn = document.getElementById("closeConfirmBtn");
@@ -331,15 +429,17 @@ document.addEventListener("DOMContentLoaded", function () {
     closeConfirmBtn.addEventListener("click", closeConfirmSection);
   }
 
-  // 10. WhatsApp Form Submission Handler
+  // 10. WhatsApp / Donation Confirmation Form Submission Handler
   const whatsappForm = document.getElementById("whatsappForm");
   if (whatsappForm) {
     whatsappForm.addEventListener("submit", function (e) {
       e.preventDefault();
 
       const nameInput = document.getElementById("donorName");
+      const upiRefInput = document.getElementById("donorUpiRef");
       const messageInput = document.getElementById("donormessage");
       const name = nameInput ? nameInput.value.trim() : "";
+      const upiRef = upiRefInput ? upiRefInput.value.trim() : "";
       const message = messageInput ? messageInput.value.trim() : "";
 
       if (!name) {
@@ -347,7 +447,18 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
       }
 
-      const text = `🙏 *Ganesh Puja Donation 2026*\n*Name:* ${name}\n*Amount:* ₹${currentAmount}\n*Message:* ${message || "Ganapati Bappa Morya!"}`;
+      postJson("/api/donations", {
+        status: "claimed",
+        name,
+        amount: Number(currentAmount),
+        upiRef,
+        message,
+      }).catch((err) => {
+        showToast(err.message || "Could not save donation record.", "error");
+      });
+
+      const refLine = upiRef ? `\n*UPI Ref:* ${upiRef}` : "";
+      const text = `🙏 *Ganesh Puja Donation 2026*\n*Name:* ${name}\n*Amount:* ₹${currentAmount}${refLine}\n*Message:* ${message || "Ganapati Bappa Morya!"}`;
       const whatsappURL = `https://wa.me/${COMMITTEE_PHONE}?text=${encodeURIComponent(text)}`;
 
       window.open(whatsappURL, "_blank");
@@ -358,6 +469,44 @@ document.addEventListener("DOMContentLoaded", function () {
         closeConfirmSection();
         showToast("🙏 Thank you for your generous devotion & donation!");
       }, 1200);
+    });
+  }
+
+  // 10b. Join Committee Form Submission Handler
+  const joinForm = document.getElementById("joinForm");
+  if (joinForm) {
+    joinForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const submitBtn = document.getElementById("joinSubmit");
+      const status = document.getElementById("joinStatus");
+      const data = Object.fromEntries(new FormData(joinForm));
+
+      if (submitBtn) submitBtn.disabled = true;
+      if (status) {
+        status.className = "";
+        status.textContent = "Sending...";
+      }
+
+      try {
+        await postJson("/api/join", {
+          name: data.name,
+          phone: data.phone,
+          message: data.message,
+        });
+        joinForm.reset();
+        if (status) {
+          status.className = "status-success";
+          status.textContent = "Thank you! The committee will contact you soon.";
+        }
+        showToast("Request received");
+      } catch (err) {
+        if (status) {
+          status.className = "status-error";
+          status.textContent = (err && err.message) || "Something went wrong. Please try again.";
+        }
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
     });
   }
 

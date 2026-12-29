@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Dashboard • Vakratunda Puja Committee</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230055a4'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='36' fill='%23ffcc00'%3E%E0%A5%90%3C/text%3E%3C/svg%3E" />
+    <style>
+      :root {
+        --primary: #0055a4;
+        --primary-dark: #003366;
+        --accent: #ffcc00;
+        --bg: #f3f6fb;
+        --card: #ffffff;
+        --text: #222;
+        --muted: #5a6577;
+        --border: #d8e1ee;
+        --ok: #2e7d32;
+        --warn: #b26a00;
+        --danger: #c62828;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+      }
+      header {
+        background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+        color: #fff;
+        padding: 18px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      header h1 { margin: 0; font-size: 1.25rem; }
+      header a { color: var(--accent); text-decoration: none; font-weight: 600; }
+      main { max-width: 1200px; margin: 24px auto; padding: 0 16px 40px; }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 20px;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.05);
+        margin-bottom: 20px;
+      }
+      .login-form {
+        max-width: 440px;
+        margin: 40px auto;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      input, select, button {
+        font: inherit;
+        min-height: 40px;
+        border-radius: 8px;
+      }
+      input, select {
+        padding: 8px 12px;
+        border: 1px solid var(--border);
+      }
+      button {
+        padding: 8px 14px;
+        border: none;
+        cursor: pointer;
+        font-weight: 600;
+        background: var(--primary);
+        color: #fff;
+      }
+      button:hover { background: var(--primary-dark); }
+      button.secondary { background: #e8eef6; color: var(--primary-dark); }
+      button.secondary:hover { background: #d6e2f2; }
+      button.danger { background: var(--danger); }
+      button.ok { background: var(--ok); }
+      button.small { min-height: 30px; padding: 4px 10px; font-size: 0.8rem; }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 14px;
+        margin-bottom: 20px;
+      }
+      .stat {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-top: 4px solid var(--primary);
+        border-radius: 12px;
+        padding: 16px;
+      }
+      .stat .label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; }
+      .stat .value { font-size: 1.5rem; font-weight: 800; color: var(--primary-dark); margin-top: 4px; }
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        margin-bottom: 16px;
+      }
+      .toolbar input[type="search"] { flex: 1 1 220px; }
+      .table-wrap { overflow-x: auto; }
+      table { width: 100%; border-collapse: collapse; min-width: 780px; }
+      th, td {
+        text-align: left;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--border);
+        vertical-align: top;
+        font-size: 0.9rem;
+      }
+      th { color: var(--primary-dark); background: #f8fafd; }
+      .badge {
+        display: inline-block;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+      }
+      .badge.verified, .badge.contacted { background: #e8f5e9; color: var(--ok); }
+      .badge.claimed, .badge.submitted { background: #fff4e0; color: var(--warn); }
+      .badge.intent { background: #e8eef6; color: var(--primary-dark); }
+      .badge.rejected { background: #ffebee; color: var(--danger); }
+      .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+      .hidden { display: none; }
+      .error { color: var(--danger); font-weight: 600; margin: 4px 0 0; }
+      .muted { color: var(--muted); font-size: 0.85rem; }
+      @media (max-width: 600px) {
+        header { padding: 14px 16px; }
+        main { margin: 14px auto; padding: 0 12px 32px; }
+        .card { padding: 14px; }
+        input, select, button { font-size: 16px; min-height: 44px; }
+        .toolbar > * { flex: 1 1 100%; }
+        .stats { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+        .stat { padding: 12px; }
+        .stat .value { font-size: 1.25rem; }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Vakratunda Puja Committee • Admin</h1>
+      <div>
+        <span id="storageBadge" class="muted" style="color:#ffe066;margin-right:12px;"></span>
+        <a href="/">← Back to Website</a>
+      </div>
+    </header>
+
+    <main>
+      <section id="loginCard" class="card login-form">
+        <h2 style="margin:0;color:var(--primary-dark);">Admin Sign In</h2>
+        <p class="muted" style="margin:0;">Enter your <code>ADMIN_TOKEN</code> from <code>server/.env</code>. Stored only in this browser tab.</p>
+        <form id="loginForm" style="display:flex;flex-direction:column;gap:10px;">
+          <input type="password" id="tokenInput" placeholder="Admin token" required autocomplete="off" />
+          <button type="submit">Open Dashboard</button>
+          <p id="loginError" class="error"></p>
+        </form>
+      </section>
+
+      <section id="dashboard" class="hidden">
+        <div class="stats">
+          <div class="stat"><div class="label">Join Requests</div><div class="value" id="statJoinTotal">0</div></div>
+          <div class="stat"><div class="label">Pending Joins</div><div class="value" id="statJoinPending">0</div></div>
+          <div class="stat"><div class="label">Verified Donations (₹)</div><div class="value" id="statVerifiedAmt">₹0</div></div>
+          <div class="stat"><div class="label">Claimed Donations (₹)</div><div class="value" id="statClaimedAmt">₹0</div></div>
+        </div>
+
+        <div class="card">
+          <div class="toolbar">
+            <select id="typeFilter" aria-label="Filter by type">
+              <option value="">All types</option>
+              <option value="join">Join requests</option>
+              <option value="donation">Donations</option>
+            </select>
+            <select id="statusFilter" aria-label="Filter by status">
+              <option value="">All statuses</option>
+              <option value="submitted">submitted</option>
+              <option value="contacted">contacted</option>
+              <option value="intent">intent</option>
+              <option value="claimed">claimed</option>
+              <option value="verified">verified</option>
+              <option value="rejected">rejected</option>
+            </select>
+            <input type="search" id="searchInput" placeholder="Search name, phone, UPI ref, message..." />
+            <button type="button" id="refreshBtn" class="secondary">Refresh</button>
+            <button type="button" id="exportBtn">Export CSV</button>
+            <button type="button" id="logoutBtn" class="secondary">Sign Out</button>
+          </div>
+          <p id="dashError" class="error"></p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Type</th>
+                  <th>Status</th>
+                  <th>Name</th>
+                  <th>Details</th>
+                  <th>Message</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="rowsBody"></tbody>
+            </table>
+          </div>
+          <p id="emptyMsg" class="muted hidden">No submissions match your filter.</p>
+        </div>
+      </section>
+    </main>
+
+    <script src="/admin.js" defer></script>
+  </body>
+</html>

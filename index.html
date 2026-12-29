@@ -5,13 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="Official website of Ganesh Puja Committee, Punanga — events, gallery, members, donations, and contact information." />
   <title>VAKRATUNDA PUJA COMMITTEE • Punanga</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230055a4'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='36' fill='%23ffcc00'%3E%E0%A5%90%3C/text%3E%3C/svg%3E" />
   <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=2">
+  <link rel="stylesheet" href="styles.css?v=8">
 </head>
 <body>
 
   <!-- js -->
-  <script src="script.js?v=2" defer></script>
+  <script src="script.js?v=7" defer></script>
 
   <!-- HERO -->
   <header>
@@ -26,8 +27,8 @@
   <!-- 🕉️ GANESH CHATURTHI COUNTDOWN -->
   <section class="countdown-hero">
     <div class="countdown-container">
-      <h2>⏰ Ganesh Chaturthi 2026</h2>
-      <div class="countdown-date">14 September 2026</div>
+      <h2 id="countdownHeading">⏰ Ganesh Chaturthi</h2>
+      <div class="countdown-date" id="countdownDate"></div>
       <p>Ganapati Bappa Morya! 🙏</p>
       <div class="countdown-display" id="countdown">
         <div class="countdown-item">
@@ -57,8 +58,8 @@
       <div class="links">
         <a href="#about">About</a>
         <a href="#events">Events</a>
-        <a href="#members">Members</a>
         <a href="#gallery">Gallery</a>
+        <a href="#members">Members</a>
         <a href="#donate">Donate</a>
         <a href="#contact">Join</a>
       </div>
@@ -147,7 +148,7 @@
           <p>Member</p>
         </div>
         <div class="card">
-          <img src="https://raw.githubusercontent.com/abhisekghose5-oss/Committee/4923d76336490c3ac67196ecc9604b7e3943f62f/Subham.jpg.jpg" alt="Subham Banerjee" class="profile-pic" loading="lazy" decoding="async" width="200" height="200">
+          <img src="subham.jpg" alt="Subham Banerjee" class="profile-pic" loading="lazy" decoding="async" width="200" height="200">
           <h4>Subham Banerjee</h4>
           <p>Member</p>
         </div>
@@ -182,7 +183,7 @@
         <!-- UPI Quick Pay + Amount Selector -->
         <div class="upi-quick-pay">
           <h3>💸 Donate Instantly</h3>
-          <p>1️⃣ Choose Amount → 2️⃣ Pay → 3️⃣ WhatsApp Auto-Sent!</p>
+          <p>1️⃣ Choose Amount → 2️⃣ Pay via UPI → 3️⃣ Confirm & Notify Committee!</p>
           
           <!-- Quick Amounts -->
           <div class="quick-amounts">
@@ -194,7 +195,7 @@
 
           <!-- Custom Input Section -->
           <div class="custom-input-section" id="customInputSection" style="display:none; margin: 15px 0;">
-            <input type="number" id="customAmountInput" placeholder="Enter amount (₹10 min)" min="10" value="250">
+            <input type="number" id="customAmountInput" placeholder="Enter amount (₹10 min)" min="10" max="100000" step="1" value="250">
             <button class="confirm-custom-btn" onclick="confirmCustomAmount()">✅ Confirm</button>
           </div>
 
@@ -210,8 +211,12 @@
               ⚡ Paytm
             </button>
           </div>
+
+          <button type="button" class="confirm-paid-btn" id="openConfirmBtn">
+            ✅ I've Completed Payment — Notify Committee
+          </button>
           
-          <div class="auto-message">
+          <div class="auto-message" style="margin-top: 12px;">
             💬 <strong>Message:</strong> "Committee Puja Donation 2026 🙏"
           </div>
         </div>
@@ -233,31 +238,29 @@
         <p>🙏 Your generous contribution helps organize the grandest Ganesh Puja yet! <br>
         <em>Every rupee counts towards decorations, prasad, and community celebrations.</em></p>
       </div>
-
-      <!-- SUCCESS CONFIRMATION FORM (Modal / Inline) -->
-      <div class="confirm-section" id="confirmSection" style="display:none;">
-        <button type="button" class="close-confirm-btn" id="closeConfirmBtn" aria-label="Close dialog">&times;</button>
-        <div class="success-checkmark">
-          <div class="check-circle"></div>
-          <div class="check-mark"></div>
-        </div>
-        <h3>✅ Payment Notification</h3>
-        <p>Enter name → Send WhatsApp to Committee (1-click)</p>
-        
-        <form id="whatsappForm" class="confirm-form">
-          <input type="text" id="donorName" placeholder="Your Name *" required>
-          <input type="text" id="donormessage" placeholder="Message (optional)">
-          <button type="submit" class="confirm-btn">📱 Send WhatsApp Notification</button>
-        </form>
-      </div>
     </section>
 
     <!-- CONTACT -->
     <section id="contact">
       <h2>Join our Committee</h2>
-      <p style="margin-top:8px"> 
-        <a class="join-btn" href="mailto:abhisekghose5@gmail.com?subject=Feedback&body=Hello,%0A%0APlease%20share%20your%20details%20below:%0A%0AName:%20%0AEmail:%20%0AContact%20No:%20%0A%0AThank%20you!">Join Committee</a>
-      </p>
+      <p>Interested in volunteering or joining? Share your details below.</p>
+      <form id="joinForm" class="join-form" novalidate>
+        <label>
+          Name
+          <input type="text" name="name" required maxlength="100">
+        </label>
+        <label>
+          Phone
+          <input type="tel" name="phone" required placeholder="+91 98765 43210" maxlength="16">
+        </label>
+        <label>
+          Message (optional)
+          <textarea name="message" rows="3" maxlength="500"></textarea>
+        </label>
+        <p class="privacy-note">Your details are used only by the committee to contact you about membership.</p>
+        <button type="submit" class="btn" id="joinSubmit">Join Committee</button>
+        <p id="joinStatus" role="status" aria-live="polite"></p>
+      </form>
     </section>
 
     <section id="view-gallery">
@@ -292,14 +295,34 @@
     </div>
   </footer>
 
+  <!-- SUCCESS CONFIRMATION MODAL -->
+  <div class="confirm-backdrop" id="confirmBackdrop" aria-hidden="true">
+    <div class="confirm-section" id="confirmSection" role="dialog" aria-modal="true" aria-labelledby="confirmHeading">
+      <button type="button" class="close-confirm-btn" id="closeConfirmBtn" aria-label="Close dialog">&times;</button>
+      <div class="success-checkmark" aria-hidden="true">
+        <div class="check-circle"></div>
+        <div class="check-mark"></div>
+      </div>
+      <h3 id="confirmHeading">Payment Notification</h3>
+      <p>Enter your details to record your donation &amp; notify the Committee on WhatsApp.</p>
+      
+      <form id="whatsappForm" class="confirm-form">
+        <input type="text" id="donorName" placeholder="Your Name *" required maxlength="100">
+        <input type="text" id="donorUpiRef" placeholder="UPI Ref / UTR (optional)" maxlength="50">
+        <input type="text" id="donormessage" placeholder="Message (optional)" maxlength="500">
+        <button type="submit" class="confirm-btn">📱 Record &amp; Send WhatsApp Notification</button>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal for gallery -->  
-  <div id="imgModal" class="modal" aria-hidden="true" role="dialog">
-    <span class="close" onclick="closeModal()" aria-label="Close">&times;</span>
+  <div id="imgModal" class="modal" aria-hidden="true" role="dialog" aria-modal="true">
+    <button type="button" class="close" aria-label="Close">&times;</button>
     <img class="modal-content" id="modalImg" alt="Expanded gallery image" />
     <div id="caption"></div>
   </div>
 
-  <button id="toTop" aria-label="Back to top" onclick="window.scrollTo({top:0,behavior:'smooth'})">▲</button>
+  <button id="toTop" aria-label="Back to top">▲</button>
 
 </body>
 </html>

@@ -8,12 +8,13 @@
       content="Official Photo Gallery — Ganesh Puja Committee, Punanga."
     />
     <title>Gallery • Vakratunda Puja Committee Punanga</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230055a4'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='36' fill='%23ffcc00'%3E%E0%A5%90%3C/text%3E%3C/svg%3E" />
     <link
       href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles.css?v=2" />
-    <script src="script.js?v=2" defer></script>
+    <link rel="stylesheet" href="styles.css?v=8" />
+    <script src="script.js?v=7" defer></script>
   </head>
   <body>
     <!-- NAV -->
@@ -51,7 +52,7 @@
             height="800"
           />
           <img
-            src="https://raw.githubusercontent.com/abhisekghose5-oss/Committee/3affdd0fe065dd3e64a24beefc940280cce00c76/new%20Ganesh1.jpg"
+            src="new-ganesh-1.jpg"
             alt="Ganesh Puja Mandap"
             onclick="openModal(this)"
             loading="lazy"
@@ -59,7 +60,7 @@
             height="800"
           />
           <img
-            src="https://raw.githubusercontent.com/abhisekghose5-oss/Committee/3affdd0fe065dd3e64a24beefc940280cce00c76/newGanesh%20%20.jpg"
+            src="new-ganesh.jpg"
             alt="Ganesh Puja Rituals"
             onclick="openModal(this)"
             loading="lazy"
@@ -199,12 +200,12 @@
     </footer>
 
     <!-- Modal for gallery -->
-    <div id="imgModal" class="modal" aria-hidden="true" role="dialog">
-      <span class="close" onclick="closeModal()" aria-label="Close">&times;</span>
+    <div id="imgModal" class="modal" aria-hidden="true" role="dialog" aria-modal="true">
+      <button type="button" class="close" aria-label="Close">&times;</button>
       <img class="modal-content" id="modalImg" alt="Expanded gallery image" />
       <div id="caption"></div>
     </div>
 
-    <button id="toTop" aria-label="Back to top" onclick="window.scrollTo({top:0,behavior:'smooth'})">▲</button>
+    <button id="toTop" aria-label="Back to top">▲</button>
   </body>
 </html>
